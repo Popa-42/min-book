@@ -198,7 +198,6 @@
     ),
     size: font-size
   )
-  let h2-count = counter("min-book-h2-count")
   set terms(
     ..default(
       when: terms.separator == h(0.6em, weak: true),
@@ -222,13 +221,6 @@
     numbering: (..level) => context {
       let before-toc = query(selector(<toc:inserted>).before(here())) == ()
       let pattern = pattern
-      let level = level.pos()
-
-      if cfg.chapter-continuous and meta.part != none and level.len() >= 2 {
-        if level.len() == 2 {h2-count.step()}
-
-        level.at(1) = h2-count.get().at(0)
-      }
       
       if before-toc {
         if type(pattern) != array {pattern = (pattern,)}
@@ -261,10 +253,6 @@
     
     if (1, 2).contains(it.level) and it.outlined {
       let level = counter(heading).get()
-
-      if cfg.chapter-continuous and meta.part != none and it.level >= 2 {
-        level.at(1) = h2-count.get().at(0) + 1
-      }
       let font = default(
         when: text.font == "jellee roman",
         value: (font: "nunito"),
@@ -362,13 +350,7 @@
         import "@preview/numbly:0.1.0": numbly
 
         pattern = pattern.map( i => i.replace("\n", "").trim(regex("[.:]")) )
-        let level = counter(heading).at(el.location())
-
-        if cfg.chapter-continuous and meta.part != none and el.level >= 2 {
-          level.at(1) = h2-count.at(el.location()).at(0) + 1
-        }
-
-        number = numbly(..pattern)(..level)
+        number = numbly(..pattern)(..counter(heading).at(el.location()))
         
         // New reference without \n
         link(el.location())[#el.supplement #number]
@@ -401,12 +383,12 @@
 }
 
 
-#let horizontalrule(meta, cfg) = {
+#let divider(meta, cfg) = {
   import "@preview/catppuccin:1.0.1": catppuccin, get-flavor
   
   cfg.styling = (
     flavor: "mocha",
-    hr-spacing: 1.5em,
+    divider-spacing: 1.5em,
   ) + cfg.at("styling", default: (:))
   
   let flavor = get-flavor(cfg.styling.flavor)
@@ -414,7 +396,7 @@
   let svg = read("coffee/hr.svg")
   let data = bytes(svg.replace("BLUE", palette.lavender.hex))
   
-  v(cfg.styling.hr-spacing, weak: true)
+  v(cfg.styling.divider-spacing, weak: true)
   align(center, image(data, width: 40%))
-  v(cfg.styling.hr-spacing, weak: true)
+  v(cfg.styling.divider-spacing, weak: true)
 }

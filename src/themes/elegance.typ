@@ -140,7 +140,6 @@
   )
   let auto-numbering = cfg.numbering == auto
   let outline-depth
-  let h2-count = counter("min-book-h2-count")
   
   pattern = get.auto-val(
     cfg.numbering,
@@ -219,8 +218,6 @@
       pattern,
       part: meta.part,
       chapter: meta.chapter,
-      chapter-counter: h2-count,
-      chapter-continuous: cfg.chapter-continuous,
       default: "1.",
     ),
     hanging-indent: 0pt,
@@ -262,10 +259,6 @@
     
     if (1, 2).contains(it.level) and it.outlined and back-matter {
       let level = counter(heading).get()
-
-      if cfg.chapter-continuous and meta.part != none and it.level >= 2 {
-        level.at(1) = h2-count.get().at(0) + 1
-      }
       let font = default(
         when: text.font == "tex gyre adventor",
         value: (font: "nunito"),
@@ -349,13 +342,7 @@
         import "@preview/numbly:0.1.0": numbly
 
         pattern = pattern.map( i => i.replace("\n", "").trim(regex("[.:]")) )
-        let level = counter(heading).at(el.location())
-
-        if cfg.chapter-continuous and meta.part != none and el.level >= 2 {
-          level.at(1) = h2-count.at(el.location()).at(0) + 1
-        }
-
-        number = numbly(..pattern)(..level)
+        number = numbly(..pattern)(..counter(heading).at(el.location()))
         
         // New reference without \n
         link(el.location())[#el.supplement #number]
@@ -389,22 +376,22 @@
 }
 
 
-#let horizontalrule(meta, cfg) = context {
+#let divider(meta, cfg) = context {
   let cfg = cfg
   
   cfg.styling = (
     stroke: luma(210),
-    hr-spacing: 1.5em,
+    divider-spacing: 1.5em,
   ) + cfg.at("styling", default: (:))
   
   set align(center)
   set line(stroke: text.fill.opacify(-90%))
   
-  v(cfg.styling.hr-spacing, weak: true)
+  v(cfg.styling.divider-spacing, weak: true)
   text(size: 5pt, {
     line(length: 60%)
     line(length: 70%)
     line(length: 60%)
   })
-  v(cfg.styling.hr-spacing, weak: true)
+  v(cfg.styling.divider-spacing, weak: true)
 }

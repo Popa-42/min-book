@@ -60,7 +60,7 @@
       block(width: 52%, inset: 0pt, text(
         meta.volume + "\n" +
         meta.authors + "\n" +
-        meta.date.display("[year]") + " a.\u{202f}D.",
+        meta.date.display("[year]"),
         size: page.width * 0.035,
       ))
     })
@@ -109,7 +109,7 @@
       meta.volume + "\n" +
       meta.edition + "\n" +
       meta.authors + "\n" +
-      meta.date.display("[year]") + " a.\u{202f}D.",
+      meta.date.display("[year]"),
       size: page.width * 0.035,
     ))
   })
@@ -257,14 +257,9 @@
       cfg.styling.reset,
     ),
   )
+  let book-numbering = utils.numbering(pattern, part: meta.part, chapter: meta.chapter)
   set heading(
-    numbering: utils.numbering(
-      pattern,
-      part: meta.part,
-      chapter: meta.chapter,
-      chapter-counter: h2-count,
-      chapter-continuous: cfg.chapter-continuous,
-    ),
+    numbering: book-numbering,
     hanging-indent: 0pt,
     supplement: it => context {
       if meta.part != none and it.depth == 1 {meta.part}
@@ -335,18 +330,13 @@
     if el != none and el.func() == heading and it.form == "normal" {
       let pattern = pattern
       let number
-      let level = counter(heading).at(el.location())
       
       // Remove \n and trim full stops
       if pattern != none and part != "" {
         import "@preview/numbly:0.1.0": numbly
 
         pattern = pattern.map( i => i.replace("\n", "").trim(regex("[.:]")) )
-        if cfg.chapter-continuous and meta.part != none and el.level >= 2 {
-          level.at(1) = h2-count.at(el.location()).at(0) + 1
-        }
-
-        number = numbly(..pattern)(..level)
+        number = numbly(..pattern)(..counter(heading).at(el.location()))
         
         // New reference without \n
         link(el.location())[#el.supplement #number]
@@ -364,9 +354,11 @@
   }
   show outline.entry: it => {
     let condition = it.element.numbering == none and outline.indent == auto
-    let prefix = if condition {h(0.5em)} else {it.prefix()}
+    let prefix = if condition {h(0.5em)} else if it.element.func() == heading and it.element.numbering != none and it.element.numbering == book-numbering {
+      utils.numbering(pattern, part: meta.part, chapter: meta.chapter, in-outline: true)(..counter(heading).at(it.element.location()))
+    } else {it.prefix()}
     let entry = it.indented(prefix, it.inner(), gap: 0em)
-
+    
     if not cfg.std-toc and it.level == 1 and meta.part != none {
       v(font-size, weak: true)
       strong(entry)
@@ -378,9 +370,9 @@
 }
 
 
-// Appearance of #horizontalrule (#hr) command
-#let horizontalrule(meta, cfg) = context {
-  let spacing = cfg.styling.at("hr-spacing", default: 1.5em)
+// Appearance of #divider command
+#let divider(meta, cfg) = context {
+  let spacing = cfg.styling.at("divider-spacing", default: 1.5em)
   let data
   
   if meta.cover == auto {

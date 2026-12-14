@@ -70,18 +70,16 @@
     }
     parbreak()
     
-    if classes.len() > 0 {
-      grid(
-        ..classes,
-        columns: (1fr,) * classes.len(),
-        align: center
-      )
-    }
+    grid(
+      ..classes,
+      columns: (1fr,) * classes.len(),
+      align: center
+    )
   }
   
   catalog.before
   
-  rect(data, stroke: 0.4pt)
+  rect(data)
   
   catalog.after
 }
